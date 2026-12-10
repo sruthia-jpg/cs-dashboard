@@ -1,4 +1,5 @@
-import { Account } from "./types";
+import { arrForTypes } from "./arr";
+import { Account, ArrType } from "./types";
 
 export interface KpiSummary {
   bookArr: number;
@@ -11,7 +12,7 @@ export interface KpiSummary {
   expansionPipeline: number;
 }
 
-export function computeKpis(accounts: Account[]): KpiSummary {
+export function computeKpis(accounts: Account[], arrTypes: ArrType[]): KpiSummary {
   let bookArr = 0;
   let totalArr = 0;
   let arrAtRisk = 0;
@@ -22,14 +23,15 @@ export function computeKpis(accounts: Account[]): KpiSummary {
   let expansionPipeline = 0;
 
   for (const a of accounts) {
-    bookArr += a.arr;
+    const arr = arrForTypes(a, arrTypes);
+    bookArr += arr;
     totalArr += a.totalArr;
-    if (a.computedHealth !== "Green") arrAtRisk += a.arr;
-    if (a.computedHealth === "Red") arrAtRiskRed += a.arr;
+    if (a.computedHealth !== "Green") arrAtRisk += arr;
+    if (a.computedHealth === "Red") arrAtRiskRed += arr;
     if (a.isRenewal180) {
-      renewal180Arr += a.arr;
+      renewal180Arr += arr;
       renewal180Count += 1;
-      if (a.computedHealth !== "Green") renewal180NotGreenArr += a.arr;
+      if (a.computedHealth !== "Green") renewal180NotGreenArr += arr;
     }
     if (a.expansionStage !== "None") expansionPipeline += a.expansionValue;
   }

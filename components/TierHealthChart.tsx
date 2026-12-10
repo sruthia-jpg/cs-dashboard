@@ -1,10 +1,11 @@
 "use client";
 
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Account, Tier } from "@/lib/types";
+import { arrForTypes, arrTypesLabel } from "@/lib/arr";
+import { Account, ArrType, Tier } from "@/lib/types";
 import { HEALTH_HEX } from "@/lib/format";
 
-const TIERS: Tier[] = ["Enterprise", "Platinum", "Gold", "Silver"];
+const TIERS: Tier[] = ["Platinum", "Gold", "Silver", "DEAD"];
 
 interface Row {
   tier: Tier;
@@ -13,12 +14,12 @@ interface Row {
   Red: number;
 }
 
-function buildData(accounts: Account[]): Row[] {
+function buildData(accounts: Account[], arrTypes: ArrType[]): Row[] {
   const map = new Map<Tier, Row>(TIERS.map((t) => [t, { tier: t, Green: 0, Amber: 0, Red: 0 }]));
   for (const a of accounts) {
     const row = map.get(a.tier);
     if (!row) continue;
-    row[a.computedHealth] += Math.round(a.arr / 1000);
+    row[a.computedHealth] += Math.round(arrForTypes(a, arrTypes) / 1000);
   }
   return TIERS.map((t) => map.get(t) as Row);
 }
@@ -52,11 +53,11 @@ function CustomTooltip({
   );
 }
 
-export default function TierHealthChart({ accounts }: { accounts: Account[] }) {
-  const data = buildData(accounts);
+export default function TierHealthChart({ accounts, arrTypes }: { accounts: Account[]; arrTypes: ArrType[] }) {
+  const data = buildData(accounts, arrTypes);
   return (
     <div className="rounded-lg border border-border bg-panel p-3 shadow-sm shadow-black/20">
-      <h2 className="mb-2 px-1 text-sm font-medium text-text/80">P+V ARR by tier × health</h2>
+      <h2 className="mb-2 px-1 text-sm font-medium text-text/80">{arrTypesLabel(arrTypes)} by tier × health</h2>
       <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 8 }}>

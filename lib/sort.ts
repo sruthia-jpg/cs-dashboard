@@ -1,9 +1,13 @@
-import { Account, Health, Tier } from "./types";
+import { arrForTypes } from "./arr";
+import { criticalityRank } from "./format";
+import { Account, ArrType, Health, Tier } from "./types";
 
 export type SortColumn =
   | "accountName"
   | "tier"
-  | "aoOwner"
+  | "deliveryLead"
+  | "customerSuccess"
+  | "proposedAM"
   | "arr"
   | "health"
   | "containmentPct"
@@ -11,7 +15,16 @@ export type SortColumn =
   | "botCsat"
   | "renewalDate"
   | "renewalStatus"
-  | "expansionValue";
+  | "renewalCriticality"
+  | "expansionValue"
+  | "accountReviewUpdates"
+  | "sfUpdates"
+  | "rag"
+  | "ragComments"
+  | "churnContraction"
+  | "churnContractionReasons"
+  | "opportunity"
+  | "pipelineH2";
 
 export type SortDirection = "asc" | "desc";
 
@@ -23,18 +36,22 @@ export interface SortState {
 export const DEFAULT_SORT: SortState = { column: "arr", direction: "desc" };
 
 const HEALTH_ORDER: Record<Health, number> = { Red: 0, Amber: 1, Green: 2 };
-const TIER_ORDER: Record<Tier, number> = { Enterprise: 0, Platinum: 1, Gold: 2, Silver: 3 };
+const TIER_ORDER: Record<Tier, number> = { Platinum: 0, Gold: 1, Silver: 2, DEAD: 3 };
 
-function compareValues(a: Account, b: Account, column: SortColumn): number {
+function compareValues(a: Account, b: Account, column: SortColumn, arrTypes: ArrType[]): number {
   switch (column) {
     case "accountName":
       return a.accountName.localeCompare(b.accountName);
     case "tier":
       return TIER_ORDER[a.tier] - TIER_ORDER[b.tier];
-    case "aoOwner":
-      return a.aoOwner.localeCompare(b.aoOwner);
+    case "deliveryLead":
+      return a.deliveryLead.localeCompare(b.deliveryLead);
+    case "customerSuccess":
+      return a.customerSuccess.localeCompare(b.customerSuccess);
+    case "proposedAM":
+      return a.proposedAM.localeCompare(b.proposedAM);
     case "arr":
-      return a.arr - b.arr;
+      return arrForTypes(a, arrTypes) - arrForTypes(b, arrTypes);
     case "health":
       return HEALTH_ORDER[a.computedHealth] - HEALTH_ORDER[b.computedHealth];
     case "containmentPct":
@@ -50,15 +67,36 @@ function compareValues(a: Account, b: Account, column: SortColumn): number {
     }
     case "renewalStatus":
       return a.renewalStatus.localeCompare(b.renewalStatus);
+    case "renewalCriticality":
+      return criticalityRank(a.renewalCriticality) - criticalityRank(b.renewalCriticality);
     case "expansionValue":
       return a.expansionValue - b.expansionValue;
+    case "accountReviewUpdates": {
+      const av = a.accountReviewUpdates[0]?.date ?? "";
+      const bv = b.accountReviewUpdates[0]?.date ?? "";
+      return av.localeCompare(bv);
+    }
+    case "sfUpdates":
+      return a.sfUpdates.localeCompare(b.sfUpdates);
+    case "rag":
+      return HEALTH_ORDER[a.rag] - HEALTH_ORDER[b.rag];
+    case "ragComments":
+      return a.ragComments.localeCompare(b.ragComments);
+    case "churnContraction":
+      return a.churnContraction.localeCompare(b.churnContraction);
+    case "churnContractionReasons":
+      return a.churnContractionReasons.localeCompare(b.churnContractionReasons);
+    case "opportunity":
+      return a.opportunity.localeCompare(b.opportunity);
+    case "pipelineH2":
+      return a.pipelineH2 - b.pipelineH2;
     default:
       return 0;
   }
 }
 
-export function sortAccounts(accounts: Account[], sort: SortState): Account[] {
-  const sorted = [...accounts].sort((a, b) => compareValues(a, b, sort.column));
+export function sortAccounts(accounts: Account[], sort: SortState, arrTypes: ArrType[]): Account[] {
+  const sorted = [...accounts].sort((a, b) => compareValues(a, b, sort.column, arrTypes));
   return sort.direction === "asc" ? sorted : sorted.reverse();
 }
 
@@ -68,7 +106,9 @@ export function sortStateFromParam(raw: string | null): SortState {
   const validColumns: SortColumn[] = [
     "accountName",
     "tier",
-    "aoOwner",
+    "deliveryLead",
+    "customerSuccess",
+    "proposedAM",
     "arr",
     "health",
     "containmentPct",
@@ -76,7 +116,16 @@ export function sortStateFromParam(raw: string | null): SortState {
     "botCsat",
     "renewalDate",
     "renewalStatus",
+    "renewalCriticality",
     "expansionValue",
+    "accountReviewUpdates",
+    "sfUpdates",
+    "rag",
+    "ragComments",
+    "churnContraction",
+    "churnContractionReasons",
+    "opportunity",
+    "pipelineH2",
   ];
   if (!validColumns.includes(column as SortColumn)) return DEFAULT_SORT;
   return {

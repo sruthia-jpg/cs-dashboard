@@ -1,4 +1,4 @@
-import { Health } from "./types";
+import { CriticalityBand, Health } from "./types";
 
 export function formatCurrency(n: number): string {
   const abs = Math.abs(n);
@@ -61,3 +61,29 @@ export function renewalUrgencyColor(daysToRenewal: number | null): string {
   if (daysToRenewal <= 90) return HEALTH_HEX.Amber;
   return HEALTH_HEX.Green;
 }
+
+/** Colour band from the start of a "Renewal Criticality" label ("Red - Within 3 Months" -> "Red"); null for "No Date"/blank. */
+export function criticalityBand(label: string): CriticalityBand | null {
+  const first = label.trim().split(/[\s-]/)[0]?.toLowerCase();
+  if (first === "grey" || first === "gray") return "Grey";
+  if (first === "red") return "Red";
+  if (first === "amber") return "Amber";
+  if (first === "green") return "Green";
+  return null;
+}
+
+/** Chronological order: past due, then soonest renewals first; labels without a band (e.g. "No Date") last. */
+const CRITICALITY_ORDER: Record<CriticalityBand, number> = { Grey: 0, Red: 1, Amber: 2, Green: 3 };
+
+export function criticalityRank(label: string): number {
+  const band = criticalityBand(label);
+  return band ? CRITICALITY_ORDER[band] : 4;
+}
+
+export const CRITICALITY_HEX: Record<CriticalityBand, string> = {
+  ...HEALTH_HEX,
+  Grey: "#8A8F9C",
+};
+
+/** Muted grey for labels with no colour band (e.g. "No Date"). */
+export const NO_CRITICALITY_HEX = "#5C6170";

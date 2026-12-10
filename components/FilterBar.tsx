@@ -1,38 +1,30 @@
 "use client";
 
-import { BlockerType, Health, Tier } from "@/lib/types";
+import { ArrType, Health, Tier } from "@/lib/types";
+import { ARR_TYPES } from "@/lib/arr";
 import { FilterState, RenewalWindow, isFilterActive } from "@/lib/filters";
 import MultiSelectFilter from "./MultiSelectFilter";
 
-const TIERS: Tier[] = ["Enterprise", "Platinum", "Gold", "Silver"];
+const TIERS: Tier[] = ["Platinum", "Gold", "Silver", "DEAD"];
 const HEALTHS: Health[] = ["Green", "Amber", "Red"];
-const BLOCKER_TYPES: BlockerType[] = [
-  "None",
-  "Customer IT",
-  "Integration",
-  "Scope",
-  "Budget",
-  "Adoption",
-  "Competitive",
-  "Product Gap",
-];
+const REGIONS = ["West", "North", "South", "East"];
 
 interface FilterBarProps {
   filters: FilterState;
   onChange: (next: FilterState) => void;
   onReset: () => void;
-  regionOptions: string[];
-  aoOwnerOptions: string[];
-  fdePodOptions: string[];
+  deliveryLeadOptions: string[];
+  customerSuccessOptions: string[];
+  proposedAMOptions: string[];
 }
 
 export default function FilterBar({
   filters,
   onChange,
   onReset,
-  regionOptions,
-  aoOwnerOptions,
-  fdePodOptions,
+  deliveryLeadOptions,
+  customerSuccessOptions,
+  proposedAMOptions,
 }: FilterBarProps) {
   const set = <K extends keyof FilterState>(key: K, value: FilterState[K]) =>
     onChange({ ...filters, [key]: value });
@@ -41,14 +33,30 @@ export default function FilterBar({
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-panel/60 p-3">
       <MultiSelectFilter label="Tier" options={TIERS} selected={filters.tier} onChange={(v) => set("tier", v as Tier[])} />
       <MultiSelectFilter label="Health" options={HEALTHS} selected={filters.health} onChange={(v) => set("health", v as Health[])} />
-      <MultiSelectFilter label="Region" options={regionOptions} selected={filters.region} onChange={(v) => set("region", v)} />
-      <MultiSelectFilter label="AO Owner" options={aoOwnerOptions} selected={filters.aoOwner} onChange={(v) => set("aoOwner", v)} />
-      <MultiSelectFilter label="FDE Pod" options={fdePodOptions} selected={filters.fdePod} onChange={(v) => set("fdePod", v)} />
+      <MultiSelectFilter label="Region" options={REGIONS} selected={filters.region} onChange={(v) => set("region", v)} />
       <MultiSelectFilter
-        label="Blocker"
-        options={BLOCKER_TYPES}
-        selected={filters.blockerType}
-        onChange={(v) => set("blockerType", v as BlockerType[])}
+        label="Delivery Lead"
+        options={deliveryLeadOptions}
+        selected={filters.deliveryLead}
+        onChange={(v) => set("deliveryLead", v)}
+      />
+      <MultiSelectFilter
+        label="Customer Success Manager"
+        options={customerSuccessOptions}
+        selected={filters.customerSuccess}
+        onChange={(v) => set("customerSuccess", v)}
+      />
+      <MultiSelectFilter
+        label="Account Manager"
+        options={proposedAMOptions}
+        selected={filters.proposedAM}
+        onChange={(v) => set("proposedAM", v)}
+      />
+      <MultiSelectFilter
+        label="ARR Type"
+        options={ARR_TYPES}
+        selected={filters.arrTypes}
+        onChange={(v) => set("arrTypes", v as ArrType[])}
       />
 
       <select

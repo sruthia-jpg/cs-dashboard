@@ -1,27 +1,23 @@
-export type Tier = "Enterprise" | "Platinum" | "Gold" | "Silver";
+export type Tier = "Platinum" | "Gold" | "Silver" | "DEAD";
 
-export type RenewalStatus =
-  | "Committed"
-  | "Likely"
-  | "In Negotiation"
-  | "At Risk"
-  | "Churned";
+export type ArrType = "Platform" | "Voice" | "CPaaS" | "Total ARR";
+
+export type RenewalStatus = "Active" | "Churned";
+
+/** Colour band of the sheet's "Renewal Criticality" label, e.g. "Red - Within 3 Months" -> "Red". */
+export type CriticalityBand = "Grey" | "Red" | "Amber" | "Green";
 
 export type ChampionStatus = "Active" | "At Risk" | "Departed";
-
-export type BlockerType =
-  | "None"
-  | "Customer IT"
-  | "Integration"
-  | "Scope"
-  | "Budget"
-  | "Adoption"
-  | "Competitive"
-  | "Product Gap";
 
 export type Health = "Green" | "Amber" | "Red";
 
 export type ExpansionStage = "None" | "Identified" | "Qualified" | "Proposed";
+
+/** One dated line from a free-text update log cell, e.g. "2026-09-01: Did a QBR." */
+export interface DatedUpdate {
+  date: string | null;
+  text: string;
+}
 
 /** Raw parsed record, straight off the sheet row, before computed fields. */
 export interface AccountRaw {
@@ -30,17 +26,23 @@ export interface AccountRaw {
   region: string;
   industry: string;
   tier: Tier;
-  aoOwner: string;
-  fdePod: string;
-  /** Platform + Voice ARR — the dashboard's primary ARR figure. */
+  deliveryLead: string;
+  customerSuccess: string;
+  proposedAM: string;
+  /** Platform + Voice ARR — one of the four selectable ARR types. */
   arr: number;
-  /** Total ARR (Platform + Voice + CPaaS), shown alongside but not used in KPI/health calcs. */
+  platformArr: number;
+  voiceArr: number;
+  cpaasArr: number;
+  /** Total ARR (Platform + Voice + CPaaS), shown alongside but not one of the selectable ARR types. */
   totalArr: number;
   contractStart: string | null;
   renewalDate: string | null;
   lastEbrDate: string | null;
   actionDueDate: string | null;
   renewalStatus: RenewalStatus;
+  /** Sheet's own "Renewal Criticality" label, verbatim (e.g. "Amber - 3 to 6 Months", "No Date"). */
+  renewalCriticality: string;
   paymentStatus: string;
   paymentLate: boolean;
   committedConversations: number;
@@ -59,12 +61,21 @@ export interface AccountRaw {
   externalBlockers: string;
   nextAction: string;
   actionOwner: string;
-  blockerType: BlockerType;
   manualHealthRelationship: Health | null;
   manualHealthDelivery: Health | null;
   expansionStage: ExpansionStage;
   expansionValue: number;
   churned: boolean;
+  /** Dated log of account review notes, most recent entry first. */
+  accountReviewUpdates: DatedUpdate[];
+  sfUpdates: string;
+  /** Standalone RAG assessment from the account review process, independent of computedHealth. */
+  rag: Health;
+  ragComments: string;
+  churnContraction: string;
+  churnContractionReasons: string;
+  opportunity: string;
+  pipelineH2: number;
   /** 1-indexed row number in the source sheet, for the "Open in Sheet" deep link. */
   rowIndex: number;
 }

@@ -1,4 +1,4 @@
-import { Account, BlockerType, Health, Tier } from "./types";
+import { Account, ArrType, Health, Tier } from "./types";
 
 export type RenewalWindow = "all" | "90" | "180" | "365";
 
@@ -6,10 +6,11 @@ export interface FilterState {
   tier: Tier[];
   health: Health[];
   region: string[];
-  aoOwner: string[];
-  fdePod: string[];
+  deliveryLead: string[];
+  customerSuccess: string[];
+  proposedAM: string[];
   renewalWindow: RenewalWindow;
-  blockerType: BlockerType[];
+  arrTypes: ArrType[];
   q: string;
 }
 
@@ -17,21 +18,31 @@ export const DEFAULT_FILTERS: FilterState = {
   tier: [],
   health: [],
   region: [],
-  aoOwner: [],
-  fdePod: [],
+  deliveryLead: [],
+  customerSuccess: [],
+  proposedAM: [],
   renewalWindow: "all",
-  blockerType: [],
+  arrTypes: ["Platform", "Voice"],
   q: "",
 };
 
-const MULTI_KEYS = ["tier", "health", "region", "aoOwner", "fdePod", "blockerType"] as const;
+const MULTI_KEYS = [
+  "tier",
+  "health",
+  "region",
+  "deliveryLead",
+  "customerSuccess",
+  "proposedAM",
+  "arrTypes",
+] as const;
 const QUERY_KEY: Record<(typeof MULTI_KEYS)[number], string> = {
   tier: "tier",
   health: "health",
   region: "region",
-  aoOwner: "ao",
-  fdePod: "pod",
-  blockerType: "blocker",
+  deliveryLead: "dl",
+  customerSuccess: "cs",
+  proposedAM: "pam",
+  arrTypes: "arrType",
 };
 
 export function filtersFromSearchParams(params: URLSearchParams): FilterState {
@@ -72,9 +83,9 @@ export function isFilterActive(filters: FilterState): boolean {
     filters.tier.length > 0 ||
     filters.health.length > 0 ||
     filters.region.length > 0 ||
-    filters.aoOwner.length > 0 ||
-    filters.fdePod.length > 0 ||
-    filters.blockerType.length > 0 ||
+    filters.deliveryLead.length > 0 ||
+    filters.customerSuccess.length > 0 ||
+    filters.proposedAM.length > 0 ||
     filters.renewalWindow !== "all" ||
     filters.q.trim().length > 0
   );
@@ -94,9 +105,9 @@ export function filterAccounts(accounts: Account[], filters: FilterState): Accou
     if (filters.tier.length && !filters.tier.includes(a.tier)) return false;
     if (filters.health.length && !filters.health.includes(a.computedHealth)) return false;
     if (filters.region.length && !filters.region.includes(a.region)) return false;
-    if (filters.aoOwner.length && !filters.aoOwner.includes(a.aoOwner)) return false;
-    if (filters.fdePod.length && !filters.fdePod.includes(a.fdePod)) return false;
-    if (filters.blockerType.length && !filters.blockerType.includes(a.blockerType)) return false;
+    if (filters.deliveryLead.length && !filters.deliveryLead.includes(a.deliveryLead)) return false;
+    if (filters.customerSuccess.length && !filters.customerSuccess.includes(a.customerSuccess)) return false;
+    if (filters.proposedAM.length && !filters.proposedAM.includes(a.proposedAM)) return false;
     if (!withinRenewalWindow(a, filters.renewalWindow)) return false;
     if (q) {
       const haystack = `${a.accountName} ${a.industry} ${a.primaryUseCase}`.toLowerCase();

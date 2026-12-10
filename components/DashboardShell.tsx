@@ -20,9 +20,7 @@ import DrillDown from "./DrillDown";
 import StaleBanner from "./StaleBanner";
 import DiagnosticsPopover from "./DiagnosticsPopover";
 import EmptyState from "./EmptyState";
-import RenewalRunway from "./RenewalRunway";
 import TierHealthChart from "./TierHealthChart";
-import AttentionQueue from "./AttentionQueue";
 import ExportButton from "./ExportButton";
 
 export default function DashboardShell() {
@@ -75,12 +73,12 @@ export default function DashboardShell() {
 
   const accounts = useMemo(() => data?.accounts ?? [], [data]);
   const filtered = useMemo(() => filterAccounts(accounts, filters), [accounts, filters]);
-  const sorted = useMemo(() => sortAccounts(filtered, sort), [filtered, sort]);
-  const kpi = useMemo(() => computeKpis(filtered), [filtered]);
+  const sorted = useMemo(() => sortAccounts(filtered, sort, filters.arrTypes), [filtered, sort, filters.arrTypes]);
+  const kpi = useMemo(() => computeKpis(filtered, filters.arrTypes), [filtered, filters.arrTypes]);
 
-  const regionOptions = useMemo(() => uniqueSorted(accounts.map((a) => a.region)), [accounts]);
-  const aoOwnerOptions = useMemo(() => uniqueSorted(accounts.map((a) => a.aoOwner)), [accounts]);
-  const fdePodOptions = useMemo(() => uniqueSorted(accounts.map((a) => a.fdePod)), [accounts]);
+  const deliveryLeadOptions = useMemo(() => uniqueSorted(accounts.map((a) => a.deliveryLead)), [accounts]);
+  const customerSuccessOptions = useMemo(() => uniqueSorted(accounts.map((a) => a.customerSuccess)), [accounts]);
+  const proposedAMOptions = useMemo(() => uniqueSorted(accounts.map((a) => a.proposedAM)), [accounts]);
 
   const selectedAccount = accounts.find((a) => a.accountId === selectedId) ?? null;
 
@@ -128,25 +126,26 @@ export default function DashboardShell() {
             filters={filters}
             onChange={setFilters}
             onReset={resetFilters}
-            regionOptions={regionOptions}
-            aoOwnerOptions={aoOwnerOptions}
-            fdePodOptions={fdePodOptions}
+            deliveryLeadOptions={deliveryLeadOptions}
+            customerSuccessOptions={customerSuccessOptions}
+            proposedAMOptions={proposedAMOptions}
           />
-          <KpiStrip kpi={kpi} />
-          <RenewalRunway accounts={filtered} onSelect={setSelectedId} />
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <TierHealthChart accounts={filtered} />
-            <AttentionQueue accounts={filtered} onSelect={setSelectedId} />
-          </div>
+          <KpiStrip kpi={kpi} arrTypes={filters.arrTypes} />
+          <TierHealthChart accounts={filtered} arrTypes={filters.arrTypes} />
           <div className="flex items-center justify-between px-1">
             <h2 className="text-sm font-medium text-text/80">Account table</h2>
             <ExportButton accounts={sorted} />
           </div>
-          <AccountTable accounts={sorted} sort={sort} onSortChange={setSort} onSelect={setSelectedId} />
+          <AccountTable accounts={sorted} sort={sort} onSortChange={setSort} onSelect={setSelectedId} arrTypes={filters.arrTypes} />
         </div>
       )}
 
-      <DrillDown account={selectedAccount} sheetId={data?.sheetId} onClose={() => setSelectedId(null)} />
+      <DrillDown
+        account={selectedAccount}
+        sheetId={data?.sheetId}
+        arrTypes={filters.arrTypes}
+        onClose={() => setSelectedId(null)}
+      />
     </div>
   );
 }

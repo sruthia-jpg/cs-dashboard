@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Account } from "@/lib/types";
+import { arrForTypes } from "@/lib/arr";
+import { Account, ArrType } from "@/lib/types";
 import { HEALTH_HEX, formatCurrency, formatDaysToRenewal } from "@/lib/format";
+import CriticalityBadge from "./CriticalityBadge";
 
 const WIDTH = 1200;
 const MARGIN = { top: 16, right: 24, bottom: 28, left: 24 };
@@ -23,13 +25,13 @@ interface Bubble {
   r: number;
 }
 
-function layoutBubbles(accounts: Account[]): { bubbles: Bubble[]; height: number } {
+function layoutBubbles(accounts: Account[], arrTypes: ArrType[]): { bubbles: Bubble[]; height: number } {
   const items = accounts
     .filter((a) => a.daysToRenewal != null && a.daysToRenewal >= 0 && a.daysToRenewal <= RANGE_DAYS)
     .map((a) => ({
       account: a,
       x: MARGIN.left + ((a.daysToRenewal as number) / RANGE_DAYS) * PLOT_WIDTH,
-      r: radiusFor(a.arr),
+      r: radiusFor(arrForTypes(a, arrTypes)),
     }))
     .sort((a, b) => a.x - b.x);
 
@@ -78,9 +80,10 @@ function monthTicks(today: Date) {
 interface RenewalRunwayProps {
   accounts: Account[];
   onSelect: (accountId: string) => void;
+  arrTypes: ArrType[];
 }
 
-export default function RenewalRunway({ accounts, onSelect }: RenewalRunwayProps) {
+export default function RenewalRunway({ accounts, onSelect, arrTypes }: RenewalRunwayProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<{ bubble: Bubble; mx: number; my: number } | null>(null);
 
@@ -89,7 +92,7 @@ export default function RenewalRunway({ accounts, onSelect }: RenewalRunwayProps
     return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
   }, []);
 
-  const { bubbles, height } = useMemo(() => layoutBubbles(accounts), [accounts]);
+  const { bubbles, height } = useMemo(() => layoutBubbles(accounts, arrTypes), [accounts, arrTypes]);
   const ticks = useMemo(() => monthTicks(today), [today]);
   const baselineY = height - MARGIN.bottom;
 
@@ -149,7 +152,8 @@ export default function RenewalRunway({ accounts, onSelect }: RenewalRunwayProps
               onMouseLeave={() => setHover(null)}
             >
               <title>
-                {b.account.accountName} — {formatCurrency(b.account.arr)} — {formatDaysToRenewal(b.account.daysToRenewal)}
+                {b.account.accountName} — {formatCurrency(arrForTypes(b.account, arrTypes))} —{" "}
+                {formatDaysToRenewal(b.account.daysToRenewal)}
               </title>
             </circle>
           ))}
@@ -161,8 +165,14 @@ export default function RenewalRunway({ accounts, onSelect }: RenewalRunwayProps
           >
             <div className="font-medium text-text">{hover.bubble.account.accountName}</div>
             <div className="text-text/60 num">
-              {formatCurrency(hover.bubble.account.arr)} · {formatDaysToRenewal(hover.bubble.account.daysToRenewal)}
+              {formatCurrency(arrForTypes(hover.bubble.account, arrTypes))} ·{" "}
+              {formatDaysToRenewal(hover.bubble.account.daysToRenewal)}
             </div>
+            {hover.bubble.account.renewalCriticality && (
+              <div className="mt-0.5">
+                <CriticalityBadge label={hover.bubble.account.renewalCriticality} />
+              </div>
+            )}
           </div>
         )}
       </div>

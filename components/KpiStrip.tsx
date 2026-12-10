@@ -1,6 +1,8 @@
 "use client";
 
+import { arrTypesLabel } from "@/lib/arr";
 import { KpiSummary } from "@/lib/kpi";
+import { ArrType } from "@/lib/types";
 import { formatCurrency, formatCurrencyFull } from "@/lib/format";
 
 function Tile({
@@ -25,10 +27,10 @@ function Tile({
   );
 }
 
-export default function KpiStrip({ kpi }: { kpi: KpiSummary }) {
+export default function KpiStrip({ kpi, arrTypes }: { kpi: KpiSummary; arrTypes: ArrType[] }) {
   return (
     <div className="flex flex-wrap gap-3" role="region" aria-label="Portfolio KPIs">
-      <Tile label="Platform + Voice ARR" value={formatCurrency(kpi.bookArr)} sub={formatCurrencyFull(kpi.bookArr)} />
+      <Tile label={arrTypesLabel(arrTypes)} value={formatCurrency(kpi.bookArr)} sub={formatCurrencyFull(kpi.bookArr)} />
       <Tile label="Total ARR" value={formatCurrency(kpi.totalArr)} sub={formatCurrencyFull(kpi.totalArr)} />
       <Tile
         label="ARR at risk"

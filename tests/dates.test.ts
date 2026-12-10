@@ -16,6 +16,23 @@ describe("parseDate", () => {
     expect(parseDate("20-07-2026")).toBe("2026-07-20");
   });
 
+  it("parses d mmm yyyy dates (Google Sheets display format)", () => {
+    expect(parseDate("10 Sep 2029")).toBe("2029-09-10");
+    expect(parseDate("6 Dec 2026")).toBe("2026-12-06");
+    expect(parseDate("3 Sept 2025")).toBe("2025-09-03");
+    expect(parseDate("31 March 2030")).toBe("2030-03-31");
+    expect(parseDate("31-Jul-2026")).toBe("2026-07-31");
+  });
+
+  it("parses mmm d, yyyy dates", () => {
+    expect(parseDate("Sep 10, 2029")).toBe("2029-09-10");
+  });
+
+  it("rejects unknown month names", () => {
+    expect(parseDate("10 Foo 2029")).toBeNull();
+    expect(parseDate("31 Feb 2026")).toBeNull();
+  });
+
   it("returns null for empty/unparseable values", () => {
     expect(parseDate("")).toBeNull();
     expect(parseDate(null)).toBeNull();

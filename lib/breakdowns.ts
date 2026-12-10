@@ -1,4 +1,5 @@
-import { Account, Health, Tier } from "./types";
+import { arrForTypes } from "./arr";
+import { Account, ArrType, Health, Tier } from "./types";
 import { HEALTH_HEX } from "./format";
 
 export interface BreakdownRow {
@@ -20,34 +21,54 @@ function sortedRows(map: Map<string, number>): BreakdownRow[] {
   return [...map.entries()].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
 }
 
-export function totalArrByRegion(accounts: Account[]): BreakdownRow[] {
-  return sortedRows(sumBy(accounts, (a) => a.totalArr, (a) => a.region));
+export function arrByRegion(accounts: Account[], arrTypes: ArrType[]): BreakdownRow[] {
+  return sortedRows(sumBy(accounts, (a) => arrForTypes(a, arrTypes), (a) => a.region));
 }
 
-export function totalArrByOwner(accounts: Account[]): BreakdownRow[] {
-  return sortedRows(sumBy(accounts, (a) => a.totalArr, (a) => a.aoOwner));
+export function arrByDeliveryLead(accounts: Account[], arrTypes: ArrType[]): BreakdownRow[] {
+  return sortedRows(sumBy(accounts, (a) => arrForTypes(a, arrTypes), (a) => a.deliveryLead));
+}
+
+export function arrByCustomerSuccess(accounts: Account[], arrTypes: ArrType[]): BreakdownRow[] {
+  return sortedRows(sumBy(accounts, (a) => arrForTypes(a, arrTypes), (a) => a.customerSuccess));
+}
+
+export function arrByProposedAM(accounts: Account[], arrTypes: ArrType[]): BreakdownRow[] {
+  return sortedRows(sumBy(accounts, (a) => arrForTypes(a, arrTypes), (a) => a.proposedAM));
 }
 
 const HEALTH_ORDER: readonly Health[] = ["Green", "Amber", "Red"];
 
-export function totalArrByHealth(accounts: Account[]): BreakdownRow[] {
-  const map = sumBy(accounts, (a) => a.totalArr, (a) => a.computedHealth);
+export function arrByHealth(accounts: Account[], arrTypes: ArrType[]): BreakdownRow[] {
+  const map = sumBy(accounts, (a) => arrForTypes(a, arrTypes), (a) => a.computedHealth);
   return HEALTH_ORDER.map((h) => ({ label: h, value: map.get(h) ?? 0, color: HEALTH_HEX[h] }));
 }
 
-const TIER_ORDER: readonly Tier[] = ["Enterprise", "Platinum", "Gold", "Silver"];
+const TIER_ORDER: readonly Tier[] = ["Platinum", "Gold", "Silver", "DEAD"];
 
-export function totalArrByTier(accounts: Account[]): BreakdownRow[] {
-  const map = sumBy(accounts, (a) => a.totalArr, (a) => a.tier);
+export function arrByTier(accounts: Account[], arrTypes: ArrType[]): BreakdownRow[] {
+  const map = sumBy(accounts, (a) => arrForTypes(a, arrTypes), (a) => a.tier);
   return TIER_ORDER.map((t) => ({ label: t, value: map.get(t) ?? 0 }));
 }
 
-export function totalArrByChurn(accounts: Account[]): BreakdownRow[] {
+const RAG_ORDER: readonly Health[] = ["Green", "Amber", "Red"];
+
+export function arrByRag(accounts: Account[], arrTypes: ArrType[]): BreakdownRow[] {
+  const map = sumBy(accounts, (a) => arrForTypes(a, arrTypes), (a) => a.rag);
+  return RAG_ORDER.map((r) => ({ label: r, value: map.get(r) ?? 0, color: HEALTH_HEX[r] }));
+}
+
+export function arrByChurnContraction(accounts: Account[], arrTypes: ArrType[]): BreakdownRow[] {
+  return sortedRows(sumBy(accounts, (a) => arrForTypes(a, arrTypes), (a) => a.churnContraction.trim() || "None"));
+}
+
+export function arrByChurn(accounts: Account[], arrTypes: ArrType[]): BreakdownRow[] {
   let churned = 0;
   let active = 0;
   for (const a of accounts) {
-    if (a.churned) churned += a.totalArr;
-    else active += a.totalArr;
+    const v = arrForTypes(a, arrTypes);
+    if (a.churned) churned += v;
+    else active += v;
   }
   return [
     { label: "Active", value: active, color: HEALTH_HEX.Green },

@@ -8,16 +8,21 @@ function baseRaw(overrides: Partial<AccountRaw> = {}): AccountRaw {
     accountName: "Acme Corp",
     region: "NA",
     industry: "Retail",
-    tier: "Enterprise",
-    aoOwner: "Jane Doe",
-    fdePod: "Pod Alpha",
+    tier: "Platinum",
+    deliveryLead: "Jane Doe",
+    customerSuccess: "Jane Doe",
+    proposedAM: "Jane Doe",
     arr: 200000,
+    platformArr: 120000,
+    voiceArr: 80000,
+    cpaasArr: 50000,
     totalArr: 250000,
     contractStart: "2025-01-01",
     renewalDate: "2026-12-01",
     lastEbrDate: "2026-05-01",
     actionDueDate: "2026-08-01",
-    renewalStatus: "Committed",
+    renewalStatus: "Active",
+    renewalCriticality: "",
     paymentStatus: "Current",
     paymentLate: false,
     committedConversations: 100000,
@@ -36,12 +41,19 @@ function baseRaw(overrides: Partial<AccountRaw> = {}): AccountRaw {
     externalBlockers: "",
     nextAction: "",
     actionOwner: "",
-    blockerType: "None",
     manualHealthRelationship: null,
     manualHealthDelivery: null,
     expansionStage: "None",
     expansionValue: 0,
     churned: false,
+    accountReviewUpdates: [],
+    sfUpdates: "",
+    rag: "Green",
+    ragComments: "",
+    churnContraction: "None",
+    churnContractionReasons: "",
+    opportunity: "",
+    pipelineH2: 0,
     rowIndex: 2,
     ...overrides,
   };
@@ -62,28 +74,32 @@ describe("computeConsumptionPct", () => {
 });
 
 describe("computeHealthScore", () => {
-  it("scores a committed, blocker-free account as Green", () => {
-    const raw = baseRaw({ renewalStatus: "Committed" });
+  it("scores an active, blocker-free account as Green", () => {
+    const raw = baseRaw({ renewalStatus: "Active" });
     const { health } = computeHealthScore(raw);
     expect(health).toBe("Green");
   });
 
-  it("scores a mediocre renewal status as Amber", () => {
-    const raw = baseRaw({ renewalStatus: "In Negotiation" });
+  it("scores an active account with multiple logged blockers as Amber", () => {
+    const raw = baseRaw({
+      renewalStatus: "Active",
+      internalBlockers: "Budget freeze",
+      externalBlockers: "IT delay",
+    });
     const { health } = computeHealthScore(raw);
     expect(health).toBe("Amber");
   });
 
-  it("scores At Risk renewal as Red", () => {
-    const raw = baseRaw({ renewalStatus: "At Risk" });
+  it("scores a churned, blocker-free account as Red", () => {
+    const raw = baseRaw({ renewalStatus: "Churned" });
     const { health } = computeHealthScore(raw);
     expect(health).toBe("Red");
   });
 
   it("penalizes logged blockers even with a good renewal status", () => {
-    const clean = computeHealthScore(baseRaw({ renewalStatus: "Committed" }));
+    const clean = computeHealthScore(baseRaw({ renewalStatus: "Active" }));
     const withBlockers = computeHealthScore(
-      baseRaw({ renewalStatus: "Committed", internalBlockers: "Budget freeze", externalBlockers: "IT delay" })
+      baseRaw({ renewalStatus: "Active", internalBlockers: "Budget freeze", externalBlockers: "IT delay" })
     );
     expect(withBlockers.score).toBeLessThan(clean.score);
   });

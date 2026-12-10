@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { Account } from "@/lib/types";
+import { arrForTypes, arrTypesLabel } from "@/lib/arr";
+import { Account, ArrType } from "@/lib/types";
 import {
   formatCurrency,
   formatCurrencyFull,
@@ -12,10 +13,12 @@ import {
   thresholdColor,
 } from "@/lib/format";
 import HealthBadge from "./HealthBadge";
+import CriticalityBadge from "./CriticalityBadge";
 
 interface DrillDownProps {
   account: Account | null;
   sheetId?: string;
+  arrTypes: ArrType[];
   onClose: () => void;
 }
 
@@ -53,7 +56,7 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-export default function DrillDown({ account, sheetId, onClose }: DrillDownProps) {
+export default function DrillDown({ account, sheetId, arrTypes, onClose }: DrillDownProps) {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
@@ -87,6 +90,11 @@ export default function DrillDown({ account, sheetId, onClose }: DrillDownProps)
               <span>·</span>
               <span>{account.industry || "—"}</span>
             </div>
+            {account.renewalCriticality && (
+              <div className="mt-1.5">
+                <CriticalityBadge label={account.renewalCriticality} />
+              </div>
+            )}
           </div>
           <button
             onClick={onClose}
@@ -98,7 +106,11 @@ export default function DrillDown({ account, sheetId, onClose }: DrillDownProps)
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <MetricCard label="P+V ARR" value={formatCurrency(account.arr)} title={formatCurrencyFull(account.arr)} />
+          <MetricCard
+            label={arrTypesLabel(arrTypes)}
+            value={formatCurrency(arrForTypes(account, arrTypes))}
+            title={formatCurrencyFull(arrForTypes(account, arrTypes))}
+          />
           <MetricCard
             label="Total ARR"
             value={formatCurrency(account.totalArr)}
@@ -165,7 +177,6 @@ export default function DrillDown({ account, sheetId, onClose }: DrillDownProps)
           <Block title="Health reason">{account.healthReason || "—"}</Block>
           <Block title="Internal blockers">{account.internalBlockers || "—"}</Block>
           <Block title="External blockers">{account.externalBlockers || "—"}</Block>
-          <Block title="Blocker type">{account.blockerType}</Block>
           <Block title="Payment status">
             <span className={account.paymentLate ? "text-health-red" : undefined}>{account.paymentStatus || "—"}</span>
           </Block>

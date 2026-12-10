@@ -3,7 +3,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AccountsResponse } from "@/lib/types";
-import { totalArrByChurn, totalArrByHealth, totalArrByOwner, totalArrByRegion, totalArrByTier } from "@/lib/breakdowns";
+import { arrTypesLabel } from "@/lib/arr";
+import {
+  arrByChurn,
+  arrByCustomerSuccess,
+  arrByDeliveryLead,
+  arrByHealth,
+  arrByProposedAM,
+  arrByRegion,
+  arrByTier,
+} from "@/lib/breakdowns";
 import { DEFAULT_FILTERS, FilterState, filterAccounts, filtersFromSearchParams, filtersToSearchParams, uniqueSorted } from "@/lib/filters";
 import ArrBreakdownChart from "./ArrBreakdownChart";
 import ArrBreakdownPieChart from "./ArrBreakdownPieChart";
@@ -57,16 +66,18 @@ export default function BreakdownsShell() {
   const accounts = useMemo(() => data?.accounts ?? [], [data]);
   const filtered = useMemo(() => filterAccounts(accounts, filters), [accounts, filters]);
 
-  const regionOptions = useMemo(() => uniqueSorted(accounts.map((a) => a.region)), [accounts]);
-  const aoOwnerOptions = useMemo(() => uniqueSorted(accounts.map((a) => a.aoOwner)), [accounts]);
-  const fdePodOptions = useMemo(() => uniqueSorted(accounts.map((a) => a.fdePod)), [accounts]);
+  const deliveryLeadOptions = useMemo(() => uniqueSorted(accounts.map((a) => a.deliveryLead)), [accounts]);
+  const customerSuccessOptions = useMemo(() => uniqueSorted(accounts.map((a) => a.customerSuccess)), [accounts]);
+  const proposedAMOptions = useMemo(() => uniqueSorted(accounts.map((a) => a.proposedAM)), [accounts]);
+
+  const arrLabel = arrTypesLabel(filters.arrTypes);
 
   return (
     <div className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-5">
         <div>
           <h1 className="font-display text-2xl font-medium text-text">ARR Breakdowns</h1>
-          <p className="mt-0.5 text-sm text-text/50">Total ARR sliced by region, health, owner, tier, and churn</p>
+          <p className="mt-0.5 text-sm text-text/50">{arrLabel} sliced by region, health, owner, tier, and churn</p>
         </div>
         <button
           onClick={() => load(true)}
@@ -102,16 +113,18 @@ export default function BreakdownsShell() {
             filters={filters}
             onChange={setFilters}
             onReset={resetFilters}
-            regionOptions={regionOptions}
-            aoOwnerOptions={aoOwnerOptions}
-            fdePodOptions={fdePodOptions}
+            deliveryLeadOptions={deliveryLeadOptions}
+            customerSuccessOptions={customerSuccessOptions}
+            proposedAMOptions={proposedAMOptions}
           />
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <ArrBreakdownPieChart title="Total ARR by region" data={totalArrByRegion(filtered)} />
-            <ArrBreakdownPieChart title="Total ARR by health" data={totalArrByHealth(filtered)} />
-            <ArrBreakdownChart title="Total ARR by CSM owner" data={totalArrByOwner(filtered)} />
-            <ArrBreakdownPieChart title="Total ARR by tier" data={totalArrByTier(filtered)} />
-            <ArrBreakdownPieChart title="Active vs. churned ARR" data={totalArrByChurn(filtered)} />
+            <ArrBreakdownPieChart title={`${arrLabel} by region`} data={arrByRegion(filtered, filters.arrTypes)} />
+            <ArrBreakdownPieChart title={`${arrLabel} by health`} data={arrByHealth(filtered, filters.arrTypes)} />
+            <ArrBreakdownChart title={`${arrLabel} by Delivery Lead`} data={arrByDeliveryLead(filtered, filters.arrTypes)} />
+            <ArrBreakdownChart title={`${arrLabel} by Customer Success Manager`} data={arrByCustomerSuccess(filtered, filters.arrTypes)} />
+            <ArrBreakdownChart title={`${arrLabel} by Account Manager`} data={arrByProposedAM(filtered, filters.arrTypes)} />
+            <ArrBreakdownPieChart title={`${arrLabel} by tier`} data={arrByTier(filtered, filters.arrTypes)} />
+            <ArrBreakdownPieChart title={`Active vs. churned ${arrLabel}`} data={arrByChurn(filtered, filters.arrTypes)} />
           </div>
         </div>
       )}

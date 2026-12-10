@@ -1,6 +1,5 @@
 import {
   AccountRaw,
-  BlockerType,
   ChampionStatus,
   ExpansionStage,
   Health,
@@ -8,27 +7,11 @@ import {
   Tier,
 } from "./types";
 import { FieldKey, mapHeaders } from "./headerMap";
-import { parseDate, parseEnum, parseNumber, parseYesNo } from "./parse";
+import { parseDate, parseEnum, parseNumber, parseUpdateLog, parseYesNo } from "./parse";
 
-const TIERS: readonly Tier[] = ["Enterprise", "Platinum", "Gold", "Silver"];
-const RENEWAL_STATUSES: readonly RenewalStatus[] = [
-  "Committed",
-  "Likely",
-  "In Negotiation",
-  "At Risk",
-  "Churned",
-];
+const TIERS: readonly Tier[] = ["Platinum", "Gold", "Silver", "DEAD"];
+const RENEWAL_STATUSES: readonly RenewalStatus[] = ["Active", "Churned"];
 const CHAMPION_STATUSES: readonly ChampionStatus[] = ["Active", "At Risk", "Departed"];
-const BLOCKER_TYPES: readonly BlockerType[] = [
-  "None",
-  "Customer IT",
-  "Integration",
-  "Scope",
-  "Budget",
-  "Adoption",
-  "Competitive",
-  "Product Gap",
-];
 const EXPANSION_STAGES: readonly ExpansionStage[] = [
   "None",
   "Identified",
@@ -46,19 +29,9 @@ function parseManualHealth(raw: string): Health | null {
   return null;
 }
 
-/**
- * Tier comes either from a literal tier name column, or from a P+V ARR Band
- * string like "5. >$100K" (bands 4-5 -> Enterprise, 3 -> Platinum, 2 -> Gold,
- * 1/blank -> Silver).
- */
-function parseTier(raw: string): Tier {
-  const value = raw.trim();
-  const literal = TIERS.find((t) => t.toLowerCase() === value.toLowerCase());
-  if (literal) return literal;
-  if (/^[45]\./.test(value)) return "Enterprise";
-  if (/^3\./.test(value)) return "Platinum";
-  if (/^2\./.test(value)) return "Gold";
-  return "Silver";
+/** Like parseManualHealth, but always resolves to a value (defaults to Green when blank/unrecognized). */
+function parseRagStatus(raw: string): Health {
+  return parseManualHealth(raw) ?? "Green";
 }
 
 export interface MapRowsResult {
@@ -102,16 +75,21 @@ export function mapRows(headerRow: string[], dataRows: string[][]): MapRowsResul
       accountName: accountName || accountId,
       region: get("region"),
       industry: get("industry"),
-      tier: parseTier(get("tier")),
-      aoOwner: get("aoOwner"),
-      fdePod: get("fdePod"),
+      tier: parseEnum(get("tier"), TIERS, "Silver"),
+      deliveryLead: get("deliveryLead"),
+      customerSuccess: get("customerSuccess"),
+      proposedAM: get("proposedAM"),
       arr: parseNumber(get("arr")),
+      platformArr: parseNumber(get("platformArr")),
+      voiceArr: parseNumber(get("voiceArr")),
+      cpaasArr: parseNumber(get("cpaasArr")),
       totalArr: parseNumber(get("totalArr")),
       contractStart: parseDate(get("contractStart")),
       renewalDate: parseDate(get("renewalDate")),
       lastEbrDate: parseDate(get("lastEbrDate")),
       actionDueDate: parseDate(get("actionDueDate")),
-      renewalStatus: parseEnum(get("renewalStatus"), RENEWAL_STATUSES, "Likely"),
+      renewalStatus: parseEnum(get("renewalStatus"), RENEWAL_STATUSES, "Active"),
+      renewalCriticality: get("renewalCriticality"),
       paymentStatus,
       paymentLate: /late/i.test(paymentStatus),
       committedConversations: parseNumber(get("committedConversations")),
@@ -130,12 +108,19 @@ export function mapRows(headerRow: string[], dataRows: string[][]): MapRowsResul
       externalBlockers: get("externalBlockers"),
       nextAction: get("nextAction"),
       actionOwner: get("actionOwner"),
-      blockerType: parseEnum(get("blockerType"), BLOCKER_TYPES, "None"),
       manualHealthRelationship: parseManualHealth(get("relationshipHealth")),
       manualHealthDelivery: parseManualHealth(get("deliveryHealth")),
       expansionStage: parseEnum(get("expansionStage"), EXPANSION_STAGES, "None"),
       expansionValue: parseNumber(get("expansionValue")),
       churned: parseYesNo(get("churned")),
+      accountReviewUpdates: parseUpdateLog(get("accountReviewUpdates")),
+      sfUpdates: get("sfUpdates"),
+      rag: parseRagStatus(get("rag")),
+      ragComments: get("ragComments"),
+      churnContraction: get("churnContraction"),
+      churnContractionReasons: get("churnContractionReasons"),
+      opportunity: get("opportunity"),
+      pipelineH2: parseNumber(get("pipelineH2")),
       rowIndex,
     });
   });

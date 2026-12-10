@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Account } from "@/lib/types";
+import { arrForTypes, arrTypesLabel } from "@/lib/arr";
+import { Account, ArrType } from "@/lib/types";
 import { SortColumn, SortState } from "@/lib/sort";
 import { formatCurrency, formatDate, formatDaysToRenewal, renewalUrgencyColor, thresholdColor } from "@/lib/format";
 import {
@@ -12,8 +13,10 @@ import {
   isColumnFilterActive,
 } from "@/lib/columnFilters";
 import HealthBadge from "./HealthBadge";
+import CriticalityBadge from "./CriticalityBadge";
 import ProgressBar from "./ProgressBar";
 import ColumnFilterMenu from "./ColumnFilterMenu";
+import AccountReviewUpdatesCell from "./AccountReviewUpdatesCell";
 
 interface Column {
   key: SortColumn;
@@ -21,18 +24,31 @@ interface Column {
   align?: "left" | "right";
 }
 
-const COLUMNS: Column[] = [
+const BASE_COLUMNS: Column[] = [
   { key: "accountName", label: "Account" },
   { key: "tier", label: "Tier" },
-  { key: "aoOwner", label: "AO" },
-  { key: "arr", label: "P+V ARR", align: "right" },
+  { key: "deliveryLead", label: "Delivery Lead" },
+  { key: "customerSuccess", label: "Customer Success Manager" },
+  { key: "proposedAM", label: "Account Manager" },
+];
+
+const REST_COLUMNS: Column[] = [
   { key: "health", label: "Health" },
   { key: "containmentPct", label: "Containment", align: "right" },
   { key: "consumptionPct", label: "Consumption", align: "right" },
   { key: "botCsat", label: "CSAT", align: "right" },
   { key: "renewalDate", label: "Renewal", align: "right" },
+  { key: "renewalCriticality", label: "Criticality" },
   { key: "renewalStatus", label: "Status" },
   { key: "expansionValue", label: "Expansion", align: "right" },
+  { key: "accountReviewUpdates", label: "Account Review Updates" },
+  { key: "sfUpdates", label: "SF Updates" },
+  { key: "rag", label: "RAG" },
+  { key: "ragComments", label: "RAG Comments" },
+  { key: "churnContraction", label: "Churn / Contraction" },
+  { key: "churnContractionReasons", label: "Churn / Contraction Reasons" },
+  { key: "opportunity", label: "Opportunity" },
+  { key: "pipelineH2", label: "Pipeline H2 ($)", align: "right" },
 ];
 
 interface AccountTableProps {
@@ -40,10 +56,17 @@ interface AccountTableProps {
   sort: SortState;
   onSortChange: (next: SortState) => void;
   onSelect: (accountId: string) => void;
+  arrTypes: ArrType[];
 }
 
-export default function AccountTable({ accounts, sort, onSortChange, onSelect }: AccountTableProps) {
+export default function AccountTable({ accounts, sort, onSortChange, onSelect, arrTypes }: AccountTableProps) {
   const [columnFilters, setColumnFilters] = useState<ColumnFilterState>({});
+
+  const columns: Column[] = [
+    ...BASE_COLUMNS,
+    { key: "arr", label: arrTypesLabel(arrTypes), align: "right" },
+    ...REST_COLUMNS,
+  ];
 
   const toggleSort = (column: SortColumn) => {
     if (sort.column === column) {
@@ -53,7 +76,10 @@ export default function AccountTable({ accounts, sort, onSortChange, onSelect }:
     }
   };
 
-  const filtered = useMemo(() => applyColumnFilters(accounts, columnFilters), [accounts, columnFilters]);
+  const filtered = useMemo(
+    () => applyColumnFilters(accounts, columnFilters, arrTypes),
+    [accounts, columnFilters, arrTypes]
+  );
   const filterActive = isColumnFilterActive(columnFilters);
 
   return (
@@ -73,7 +99,7 @@ export default function AccountTable({ accounts, sort, onSortChange, onSelect }:
         <table className="w-full min-w-[960px] border-collapse text-sm">
           <thead>
             <tr className="border-b border-border bg-panel/80 text-left text-xs uppercase tracking-wide text-text/60">
-              {COLUMNS.map((col) => (
+              {columns.map((col) => (
                 <th
                   key={col.key}
                   className={`px-3 py-2 font-medium ${col.align === "right" ? "text-right" : ""}`}
@@ -85,7 +111,7 @@ export default function AccountTable({ accounts, sort, onSortChange, onSelect }:
                       {sort.column === col.key && <span aria-hidden>{sort.direction === "asc" ? "▲" : "▼"}</span>}
                     </button>
                     <ColumnFilterMenu
-                      options={getDistinctColumnValues(accounts, col.key)}
+                      options={getDistinctColumnValues(accounts, col.key, arrTypes)}
                       selected={columnFilters[col.key] ?? new Set()}
                       onChange={(next) => setColumnFilters((prev) => ({ ...prev, [col.key]: next }))}
                     />
@@ -110,8 +136,10 @@ export default function AccountTable({ accounts, sort, onSortChange, onSelect }:
                   <div className="text-xs text-text/50">{a.industry || "—"}</div>
                 </td>
                 <td className="px-3 py-2 text-text/80">{a.tier}</td>
-                <td className="px-3 py-2 text-text/80">{a.aoOwner || "—"}</td>
-                <td className="px-3 py-2 text-right num">{formatCurrency(a.arr)}</td>
+                <td className="px-3 py-2 text-text/80">{a.deliveryLead || "—"}</td>
+                <td className="px-3 py-2 text-text/80">{a.customerSuccess || "—"}</td>
+                <td className="px-3 py-2 text-text/80">{a.proposedAM || "—"}</td>
+                <td className="px-3 py-2 text-right num">{formatCurrency(arrForTypes(a, arrTypes))}</td>
                 <td className="px-3 py-2">
                   <HealthBadge health={a.computedHealth} overridden={a.healthOverridden} />
                 </td>
@@ -128,13 +156,36 @@ export default function AccountTable({ accounts, sort, onSortChange, onSelect }:
                     {formatDaysToRenewal(a.daysToRenewal)}
                   </div>
                 </td>
+                <td className="px-3 py-2">
+                  <CriticalityBadge label={a.renewalCriticality} />
+                </td>
                 <td className="px-3 py-2 text-text/80">{a.renewalStatus}</td>
                 <td className="px-3 py-2 text-right num">{a.expansionValue > 0 ? formatCurrency(a.expansionValue) : "—"}</td>
+                <td className="px-3 py-2 text-text/80">
+                  <AccountReviewUpdatesCell updates={a.accountReviewUpdates} />
+                </td>
+                <td className="max-w-[220px] truncate px-3 py-2 text-text/80" title={a.sfUpdates}>
+                  {a.sfUpdates || "—"}
+                </td>
+                <td className="px-3 py-2">
+                  <HealthBadge health={a.rag} />
+                </td>
+                <td className="max-w-[220px] truncate px-3 py-2 text-text/80" title={a.ragComments}>
+                  {a.ragComments || "—"}
+                </td>
+                <td className="px-3 py-2 text-text/80">{a.churnContraction || "—"}</td>
+                <td className="max-w-[220px] truncate px-3 py-2 text-text/80" title={a.churnContractionReasons}>
+                  {a.churnContractionReasons || "—"}
+                </td>
+                <td className="max-w-[220px] truncate px-3 py-2 text-text/80" title={a.opportunity}>
+                  {a.opportunity || "—"}
+                </td>
+                <td className="px-3 py-2 text-right num">{a.pipelineH2 > 0 ? formatCurrency(a.pipelineH2) : "—"}</td>
               </tr>
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={COLUMNS.length} className="px-3 py-8 text-center text-text/50">
+                <td colSpan={columns.length} className="px-3 py-8 text-center text-text/50">
                   No accounts match the current filters.
                 </td>
               </tr>

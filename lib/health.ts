@@ -6,10 +6,7 @@ const WEIGHTS = {
 } as const;
 
 const RENEWAL_STATUS_SCORE: Record<AccountRaw["renewalStatus"], number> = {
-  Committed: 100,
-  Likely: 75,
-  "In Negotiation": 50,
-  "At Risk": 15,
+  Active: 100,
   Churned: 0,
 };
 
