@@ -1,13 +1,15 @@
-import { Account, AccountsResponse, ParseDiagnostics } from "./types";
+import { Account, AccountsResponse, ChurnLoadResult, ParseDiagnostics } from "./types";
 import { buildAccounts, loadSampleAccounts } from "./sampleData";
 import { fetchSheetRows, fetchSecondarySheetRows } from "./sheets";
 import { mergeSheetTables } from "./mergeSheets";
+import { churnTabName, loadChurnWatch } from "./churnSheet";
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 interface CacheEntry {
   accounts: Account[];
   diagnostics: ParseDiagnostics;
+  churn?: ChurnLoadResult;
   fetchedAt: number;
 }
 
@@ -39,6 +41,7 @@ export async function getAccounts(opts: { fresh?: boolean } = {}): Promise<Accou
     return {
       accounts: cache.accounts,
       diagnostics: cache.diagnostics,
+      churn: cache.churn,
       source: "sheet",
       fetchedAt: new Date(cache.fetchedAt).toISOString(),
       sheetId,
@@ -50,11 +53,24 @@ export async function getAccounts(opts: { fresh?: boolean } = {}): Promise<Accou
     const primaryTable = await fetchSheetRows();
     const secondaryTable = await fetchSecondarySheetRows();
     const table = secondaryTable ? mergeSheetTables(primaryTable, secondaryTable) : primaryTable;
-    const { accounts, diagnostics } = buildAccounts(table.header, table.rows);
-    cache = { accounts, diagnostics, fetchedAt: now };
+    const built = buildAccounts(table.header, table.rows);
+    const { diagnostics } = built;
+    let accounts = built.accounts;
+
+    // The churn tab only feeds the ARR at Risk KPI, so a failure here (e.g. the tab was
+    // renamed) falls back to the health-based estimate instead of failing the whole load.
+    let churn: ChurnLoadResult | undefined;
+    try {
+      ({ accounts, churn } = await loadChurnWatch(sheetId as string, accounts));
+    } catch (err) {
+      console.warn(`Couldn't read churn tab "${churnTabName()}":`, err instanceof Error ? err.message : err);
+    }
+
+    cache = { accounts, diagnostics, churn, fetchedAt: now };
     return {
       accounts,
       diagnostics,
+      churn,
       source: "sheet",
       fetchedAt: new Date(now).toISOString(),
       sheetId,
@@ -66,6 +82,7 @@ export async function getAccounts(opts: { fresh?: boolean } = {}): Promise<Accou
       return {
         accounts: cache.accounts,
         diagnostics: cache.diagnostics,
+        churn: cache.churn,
         source: "stale-cache",
         fetchedAt: new Date(cache.fetchedAt).toISOString(),
         stale: true,

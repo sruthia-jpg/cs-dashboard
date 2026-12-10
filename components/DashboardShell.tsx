@@ -74,7 +74,11 @@ export default function DashboardShell() {
   const accounts = useMemo(() => data?.accounts ?? [], [data]);
   const filtered = useMemo(() => filterAccounts(accounts, filters), [accounts, filters]);
   const sorted = useMemo(() => sortAccounts(filtered, sort, filters.arrTypes), [filtered, sort, filters.arrTypes]);
-  const kpi = useMemo(() => computeKpis(filtered, filters.arrTypes), [filtered, filters.arrTypes]);
+  const useChurnTab = data?.churn != null;
+  const kpi = useMemo(
+    () => computeKpis(filtered, filters.arrTypes, useChurnTab),
+    [filtered, filters.arrTypes, useChurnTab]
+  );
 
   const deliveryLeadOptions = useMemo(() => uniqueSorted(accounts.map((a) => a.deliveryLead)), [accounts]);
   const customerSuccessOptions = useMemo(() => uniqueSorted(accounts.map((a) => a.customerSuccess)), [accounts]);
@@ -130,7 +134,7 @@ export default function DashboardShell() {
             customerSuccessOptions={customerSuccessOptions}
             proposedAMOptions={proposedAMOptions}
           />
-          <KpiStrip kpi={kpi} arrTypes={filters.arrTypes} />
+          <KpiStrip kpi={kpi} arrTypes={filters.arrTypes} churnTab={data?.churn?.tab} />
           <TierHealthChart accounts={filtered} arrTypes={filters.arrTypes} />
           <div className="flex items-center justify-between px-1">
             <h2 className="text-sm font-medium text-text/80">Account table</h2>

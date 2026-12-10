@@ -31,7 +31,8 @@ export async function fetchTable({ sheetId, tab }: SheetRef): Promise<SheetTable
   const sheets = google.sheets({ version: "v4", auth });
   const res = await sheets.spreadsheets.values.get({
     spreadsheetId: sheetId,
-    range: tab,
+    // Quoted so tab names with spaces or "/" (e.g. "Churn/Potential Churn") are read as one sheet name.
+    range: `'${tab.replace(/'/g, "''")}'`,
   });
 
   const values = res.data.values ?? [];

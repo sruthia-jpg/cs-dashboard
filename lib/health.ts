@@ -84,5 +84,5 @@ export function computeAccount(raw: AccountRaw, now: Date = new Date()): Account
     healthOverridden: manualHealth != null && manualHealth !== scoredHealth,
   };
 
-  return { ...raw, ...computed };
+  return { ...raw, ...computed, churnWatch: null };
 }

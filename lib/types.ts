@@ -91,7 +91,21 @@ export interface AccountComputed {
   healthOverridden: boolean;
 }
 
-export type Account = AccountRaw & AccountComputed;
+export type ChurnWatchStatus = "At Risk" | "Churn";
+
+/**
+ * An account's row on the "Churn/Potential Churn" tab. ARR figures are that tab's own,
+ * which can differ from the master tab's — the ARR at Risk KPI uses these.
+ */
+export interface ChurnWatch {
+  status: ChurnWatchStatus;
+  platformArr: number;
+  voiceArr: number;
+  cpaasArr: number;
+  totalArr: number;
+}
+
+export type Account = AccountRaw & AccountComputed & { churnWatch: ChurnWatch | null };
 
 export interface ParseDiagnostics {
   totalRows: number;
@@ -110,4 +124,12 @@ export interface AccountsResponse {
   /** Present only in "sheet"/"stale-cache" mode; used to build "Open in Sheet" deep links. */
   sheetId?: string;
   sheetTab?: string;
+  /** Present only when the churn tab was read; absent means ARR at Risk falls back to computed health. */
+  churn?: ChurnLoadResult;
+}
+
+export interface ChurnLoadResult {
+  tab: string;
+  /** Churn-tab rows that couldn't be matched to any account by Customer ID or name. */
+  unmatched: string[];
 }
