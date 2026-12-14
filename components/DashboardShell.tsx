@@ -73,16 +73,21 @@ export default function DashboardShell() {
 
   const accounts = useMemo(() => data?.accounts ?? [], [data]);
   const filtered = useMemo(() => filterAccounts(accounts, filters), [accounts, filters]);
-  const sorted = useMemo(() => sortAccounts(filtered, sort, filters.arrTypes), [filtered, sort, filters.arrTypes]);
+  // The accounts table (and its export) lists only Active accounts; churned ones stay in the KPIs and chart.
+  const activeAccounts = useMemo(() => accounts.filter((a) => a.renewalStatus === "Active"), [accounts]);
+  const sorted = useMemo(
+    () => sortAccounts(filtered.filter((a) => a.renewalStatus === "Active"), sort, filters.arrTypes),
+    [filtered, sort, filters.arrTypes]
+  );
   const useChurnTab = data?.churn != null;
   const kpi = useMemo(
     () => computeKpis(filtered, filters.arrTypes, useChurnTab),
     [filtered, filters.arrTypes, useChurnTab]
   );
 
-  const deliveryLeadOptions = useMemo(() => uniqueSorted(accounts.map((a) => a.deliveryLead)), [accounts]);
-  const customerSuccessOptions = useMemo(() => uniqueSorted(accounts.map((a) => a.customerSuccess)), [accounts]);
-  const proposedAMOptions = useMemo(() => uniqueSorted(accounts.map((a) => a.proposedAM)), [accounts]);
+  const deliveryLeadOptions = useMemo(() => uniqueSorted(activeAccounts.map((a) => a.deliveryLead)), [activeAccounts]);
+  const customerSuccessOptions = useMemo(() => uniqueSorted(activeAccounts.map((a) => a.customerSuccess)), [activeAccounts]);
+  const proposedAMOptions = useMemo(() => uniqueSorted(activeAccounts.map((a) => a.proposedAM)), [activeAccounts]);
 
   const selectedAccount = accounts.find((a) => a.accountId === selectedId) ?? null;
 
